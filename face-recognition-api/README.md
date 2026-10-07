@@ -1,0 +1,137 @@
+# Biometric Shield — Face API
+
+Service Computer Vision untuk aplikasi Laravel. Service tidak menyimpan frame kamera ke disk.
+
+## 1. Instalasi pertama kali
+
+Bagian ini cukup dilakukan sekali, atau ketika dependency belum terpasang.
+
+### Linux — Fish shell
+
+Dari root project:
+
+```fish
+cd ~/Desktop/face-recognition/face-recognition-api
+```
+
+Gunakan satu virtualenv saja. Pada project ini virtualenv yang sudah tersedia adalah `.venv311`.
+
+Aktifkan virtualenv dengan file khusus Fish:
+
+```fish
+source .venv311/bin/activate.fish
+```
+
+Install dependency:
+
+```fish
+python -m pip install -r requirements.txt
+```
+
+Siapkan file environment jika belum ada:
+
+```fish
+cp .env.example .env
+```
+
+Cek dependency:
+
+```fish
+python -c "import cv2, face_recognition; print('dependency OK')"
+```
+
+### Jika `.venv311` belum ada
+
+Python 3.11 direkomendasikan karena `face-recognition` menggunakan dlib:
+
+```fish
+python3.11 -m venv .venv311
+source .venv311/bin/activate.fish
+python -m pip install -r requirements.txt
+cp .env.example .env
+```
+
+Jangan menjalankan `source .venv311/bin/activate.fish` lalu `source .venv/bin/activate.fish` secara berurutan. Pilih satu virtualenv. Jika `.venv` yang aktif, dependency juga harus di-install ke `.venv`.
+
+## 2. Menjalankan Face API
+
+Bagian ini dilakukan setiap kali ingin menjalankan service.
+
+Terminal Face API:
+
+```fish
+cd ~/Desktop/face-recognition/face-recognition-api
+source .venv311/bin/activate.fish
+python -m uvicorn main:app --reload --port 8001
+```
+
+Biarkan terminal ini tetap terbuka. Jangan menjalankan perintah tersebut dari Python sistem.
+
+Cara tanpa aktivasi virtualenv:
+
+```fish
+cd ~/Desktop/face-recognition/face-recognition-api
+.venv311/bin/python -m uvicorn main:app --reload --port 8001
+```
+
+## 3. Urutan menjalankan seluruh aplikasi
+
+Gunakan tiga terminal terpisah.
+
+### Terminal 1 — database
+
+```bash
+sudo systemctl start mysql
+```
+
+### Terminal 2 — Laravel
+
+```bash
+cd ~/Desktop/face-recognition
+php artisan serve --port 8000
+```
+
+### Terminal 3 — Face API
+
+```fish
+cd ~/Desktop/face-recognition/face-recognition-api
+source .venv311/bin/activate.fish
+python -m uvicorn main:app --reload --port 8001
+```
+
+Setelah ketiga service berjalan, buka:
+
+```text
+http://127.0.0.1:8000
+```
+
+## 4. Cek Face API
+
+Dari terminal lain:
+
+```bash
+curl http://127.0.0.1:8001/health
+```
+
+Response yang benar:
+
+```json
+{"status":"ok","face_engine":"face_recognition"}
+```
+
+`face_recognition` menggunakan embedding 128 dimensi dari dlib. Skor API adalah `1 / (1 + distance)` dan threshold `0.60` hanya nilai awal untuk eksperimen lokal.
+
+## Windows
+
+Untuk Windows PowerShell, gunakan virtualenv dengan perintah berikut:
+
+```powershell
+cd face-recognition-api
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+python -m uvicorn main:app --reload --port 8001
+```
+
+Jika dlib gagal dibangun di Windows, pasang Visual Studio Build Tools dengan workload **Desktop development with C++**.

@@ -1,0 +1,19 @@
+@media (max-width: 800px) {
+    .auth-grid, .register-grid, .test-grid, .dashboard-grid { grid-template-columns: 1fr; }
+    .auth-grid { min-height: 0; }
+    .intro-panel { order: 2; }
+    .auth-card { order: 1; }
+    .page-shell { padding-top: 40px; }
+    .feature-list { margin-top: 30px; }
+    .nav-links { gap: 10px; }
+    .nav-links a:first-child { display: none; }
+}
+
+@media (max-width: 500px) {
+    .topbar { padding: 0 18px; }
+    .brand { font-size: 11px; }
+    .page-shell { padding-right: 18px; padding-left: 18px; }
+    .form-row { grid-template-columns: 1fr; }
+    .section-heading, .dashboard-hero { display: block; }
+    .threshold-chip, .verified-pill { display: inline-block; margin-top: 20px; }
+}

@@ -1,0 +1,39 @@
+.section-heading { margin-bottom: 38px; }
+.section-heading h1, .dashboard-hero h1 { margin-bottom: 10px; font-size: 43px; }
+.text-link { color: var(--muted); font-size: 12px; font-weight: 700; }
+.dashboard-hero { align-items: end; margin-bottom: 34px; }
+.dashboard-hero h1 { margin-bottom: 5px; }
+.verified-pill { background: #e5f8f0; color: var(--green); }
+.success-card, .quick-card { padding: 30px; }
+
+.success-icon { display: grid; width: 45px; height: 45px; margin-bottom: 23px; place-items: center; border-radius: 50%; background: #e4f7ef; color: var(--green); font-size: 24px; font-weight: 800; }
+.success-card h2, .quick-card h2 { margin-bottom: 12px; }
+.success-line { display: flex; justify-content: space-between; margin-top: 17px; padding: 14px 0 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.success-line strong { color: var(--ink); font-weight: 700; }
+.mini-stat { display: grid; gap: 4px; margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); }
+.mini-stat strong { font-size: 15px; }
+.mini-stat span { color: var(--muted); font-size: 11px; }
+
+.welcome-shell {
+    max-width: 620px;
+    margin: 12vh auto 0;
+    text-align: center;
+}
+
+.welcome-shell h1 {
+    margin-bottom: 18px;
+}
+
+.welcome-copy {
+    max-width: 500px;
+    margin-right: auto;
+    margin-left: auto;
+}
+
+.welcome-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    margin-top: 32px;
+}
