@@ -16,7 +16,7 @@
                 <div><p class="eyebrow">Secure access</p><h2>Biometric login</h2></div>
                 <span class="status-dot"><i></i> LOCAL</span>
             </div>
-            <x-face-scanner id="login" :auto-scan="true" :scan-line="true" />
+            <x-face-scanner id="login" :scan-line="true" />
             <div class="meter"><span data-meter></span></div>
             <form
                 data-face-form

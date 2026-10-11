@@ -4,7 +4,8 @@ Service Computer Vision untuk aplikasi Laravel. Service tidak menyimpan frame ka
 
 ## 1. Instalasi pertama kali
 
-Bagian ini cukup dilakukan sekali, atau ketika dependency belum terpasang.
+Bagian ini cukup dilakukan sekali, atau ketika dependency berubah. Jangan menjalankan
+`pip install -r requirements.txt` setiap kali ingin menyalakan service.
 
 ### Linux — Fish shell
 
@@ -40,6 +41,40 @@ Cek dependency:
 python -c "import cv2, face_recognition; print('dependency OK')"
 ```
 
+## 2. Menjalankan setelah pernah install
+
+Setiap kali membuka terminal baru, cukup aktifkan virtualenv lalu jalankan Uvicorn.
+Tidak perlu install requirements lagi:
+
+### Fish
+
+```fish
+cd ~/Desktop/face-recognition/face-recognition-api
+source .venv311/bin/activate.fish
+python -m uvicorn main:app --reload --port 8001
+```
+
+### Bash/Zsh
+
+```bash
+cd ~/Desktop/face-recognition/face-recognition-api
+source .venv311/bin/activate
+python -m uvicorn main:app --reload --port 8001
+```
+
+Alternatif tanpa aktivasi virtualenv:
+
+```bash
+cd ~/Desktop/face-recognition/face-recognition-api
+.venv311/bin/python -m uvicorn main:app --reload --port 8001
+```
+
+Ulangi instalasi hanya jika `requirements.txt` berubah:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
 ### Jika `.venv311` belum ada
 
 Python 3.11 direkomendasikan karena `face-recognition` menggunakan dlib:
@@ -53,9 +88,9 @@ cp .env.example .env
 
 Jangan menjalankan `source .venv311/bin/activate.fish` lalu `source .venv/bin/activate.fish` secara berurutan. Pilih satu virtualenv. Jika `.venv` yang aktif, dependency juga harus di-install ke `.venv`.
 
-## 2. Menjalankan Face API
+## 3. Menjalankan Face API
 
-Bagian ini dilakukan setiap kali ingin menjalankan service.
+Perintah harian yang sama seperti bagian sebelumnya:
 
 Terminal Face API:
 
@@ -74,7 +109,7 @@ cd ~/Desktop/face-recognition/face-recognition-api
 .venv311/bin/python -m uvicorn main:app --reload --port 8001
 ```
 
-## 3. Urutan menjalankan seluruh aplikasi
+## 4. Urutan menjalankan seluruh aplikasi
 
 Gunakan tiga terminal terpisah.
 
@@ -105,7 +140,7 @@ Setelah ketiga service berjalan, buka:
 http://127.0.0.1:8000
 ```
 
-## 4. Cek Face API
+## 5. Cek Face API
 
 Dari terminal lain:
 
@@ -121,7 +156,11 @@ Response yang benar:
 
 `face_recognition` menggunakan embedding 128 dimensi dari dlib. Skor API adalah `1 / (1 + distance)` dan threshold `0.60` hanya nilai awal untuk eksperimen lokal.
 
-## Windows
+Liveness meminta satu pola mata terbuka → tertutup → terbuka. Browser mengambil maksimal
+20 frame dengan interval pendek agar kedipan normal lebih mudah tertangkap. Frame tidak
+disimpan ke disk; frame terakhir digunakan untuk proses recognition.
+
+## 6. Windows
 
 Untuk Windows PowerShell, gunakan virtualenv dengan perintah berikut:
 

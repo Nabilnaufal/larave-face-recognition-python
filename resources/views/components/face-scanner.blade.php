@@ -24,6 +24,8 @@
         @endif
     </div>
 
+    <span class="face-tracker"><i></i></span>
+
     <div class="scanner-placeholder">
         <span class="camera-icon" aria-hidden="true">⌾</span>
         <span>Camera preview</span>

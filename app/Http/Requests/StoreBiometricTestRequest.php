@@ -19,7 +19,7 @@ class StoreBiometricTestRequest extends FormRequest
         return [
             'test_type' => ['required', 'in:distance,lighting,similarity'],
             'condition' => ['required', 'string', 'max:120'],
-            'images' => ['required', 'array', 'min:5', 'max:12'],
+            'images' => ['required', 'array', 'min:5', 'max:20'],
             'images.*' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }

@@ -60,6 +60,71 @@
     border-radius: 40%;
 }
 
+.face-tracker {
+    position: absolute;
+    top: var(--face-y, 50%);
+    left: var(--face-x, 50%);
+    width: var(--face-size, 42%);
+    height: var(--face-size, 42%);
+    border: 1px solid rgba(124, 204, 255, 0.45);
+    border-radius: 50%;
+    opacity: 0.35;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.92);
+    transition: top 0.12s ease-out, left 0.12s ease-out, width 0.12s ease-out, height 0.12s ease-out, opacity 0.2s, border-color 0.2s;
+}
+
+.face-tracker::before,
+.face-tracker::after,
+.face-tracker i::before,
+.face-tracker i::after {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-color: #79caff;
+    content: '';
+}
+
+.face-tracker::before { top: -2px; left: -2px; border-top: 2px solid; border-left: 2px solid; }
+.face-tracker::after { top: -2px; right: -2px; border-top: 2px solid; border-right: 2px solid; }
+.face-tracker i::before { bottom: -2px; left: -2px; border-bottom: 2px solid; border-left: 2px solid; }
+.face-tracker i::after { right: -2px; bottom: -2px; border-right: 2px solid; border-bottom: 2px solid; }
+
+.scanner.is-tracking .face-tracker {
+    border-color: #42aaff;
+    box-shadow: 0 0 18px rgba(66, 170, 255, 0.38);
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+.scanner.is-success .face-tracker {
+    border-color: #35c899;
+    box-shadow: 0 0 22px rgba(53, 200, 153, 0.48);
+}
+
+.scanner.is-success .face-tracker::before,
+.scanner.is-success .face-tracker::after,
+.scanner.is-success .face-tracker i::before,
+.scanner.is-success .face-tracker i::after {
+    border-color: #35c899;
+}
+
+.scanner.is-error .face-tracker {
+    border-color: #ff5366;
+    box-shadow: 0 0 22px rgba(255, 83, 102, 0.48);
+}
+
+.scanner.is-error .face-tracker::before,
+.scanner.is-error .face-tracker::after,
+.scanner.is-error .face-tracker i::before,
+.scanner.is-error .face-tracker i::after {
+    border-color: #ff5366;
+}
+
+.scanner.is-searching .face-tracker {
+    animation: tracker-pulse 1.2s ease-in-out infinite;
+}
+
 .corner {
     position: absolute;
     width: 23px;
@@ -84,6 +149,10 @@
 }
 
 @keyframes scan { 50% { top: 90%; } }
+
+@keyframes tracker-pulse {
+    50% { opacity: 0.55; transform: translate(-50%, -50%) scale(0.98); }
+}
 
 .scanner-placeholder {
     position: absolute;

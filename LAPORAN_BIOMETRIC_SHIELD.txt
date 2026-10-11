@@ -1,0 +1,154 @@
+LAPORAN RINGKAS BIOMETRIC SHIELD
+Sistem Face Recognition dan Liveness Detection
+
+Tanggal laporan: 11 Oktober 2026
+
+
+1. INTRO
+
+Biometric Shield adalah aplikasi autentikasi biometrik lokal yang menggabungkan
+Laravel sebagai backend utama dan FastAPI sebagai service computer vision.
+Pengguna dapat mendaftarkan wajah, melakukan login dengan wajah, menjalankan
+uji biometrik, dan mengekspor hasil pengujian.
+
+Sistem menggunakan face embedding 128 dimensi dari library face-recognition,
+liveness detection berbasis pola mata terbuka -> tertutup -> terbuka, serta
+penyimpanan embedding yang terenkripsi. Frame kamera hanya dikirim ketika proses
+scan dan tidak disimpan sebagai file permanen.
+
+Untuk kebutuhan tugas dan eksperimen keamanan komputer lokal, sistem sudah cukup
+layak sebagai prototype. Sistem belum dapat dianggap sebagai autentikasi biometrik
+production-grade karena liveness masih berbasis kedipan dan belum memakai kamera
+depth/IR atau model anti-spoofing khusus.
+
+
+2. ALUR KERJA SISTEM
+
+1. Browser meminta izin kamera melalui MediaDevices/getUserMedia.
+2. MediaPipe Face Detector menampilkan tracker lingkaran biru yang mengikuti wajah.
+3. Browser mengambil maksimal 20 frame dengan interval pendek.
+4. Laravel memvalidasi jumlah, tipe, dan ukuran file gambar.
+5. Laravel mengirim frame ke FastAPI menggunakan header X-Face-API-Key.
+6. FastAPI mendeteksi satu wajah dan menghitung eye aspect ratio (EAR).
+7. Liveness dianggap berhasil jika ditemukan urutan mata terbuka, tertutup, lalu terbuka.
+8. Frame terakhir digunakan untuk membuat embedding atau melakukan recognition.
+9. Laravel membandingkan hasil dengan embedding yang tersimpan.
+10. Hasil PASS, FAIL, similarity, waktu respons, dan pesan dicatat bila berasal dari
+    halaman biometric test.
+
+
+3. KOMPONEN KEAMANAN YANG SUDAH DITERAPKAN
+
+3.1 Autentikasi dan session
+
+- Laravel memakai middleware guest dan auth untuk membatasi halaman.
+- Setelah login biometrik berhasil, session diregenerate untuk mengurangi risiko
+  session fixation.
+- Saat logout, session di-invalidate dan CSRF token diregenerate.
+- Password akun disimpan menggunakan hashing Laravel melalui cast hashed.
+- Penghapusan hasil pengujian memeriksa bahwa record tersebut milik user yang sedang
+  login.
+
+3.2 Perlindungan embedding biometrik
+
+- Face embedding tidak dikirim ke browser.
+- Embedding disimpan sebagai JSON yang dienkripsi menggunakan Crypt::encryptString.
+- Embedding hanya dibaca oleh service Laravel dan dikirim ke FastAPI saat recognition.
+- Frame kamera tidak ditulis ke disk oleh Face API.
+
+3.3 Perlindungan komunikasi service
+
+- FastAPI dilindungi header X-Face-API-Key.
+- Laravel menggunakan timeout ketika menghubungi Face API.
+- Error service ditangani dan dicatat melalui log tanpa menampilkan stack trace kepada
+  pengguna.
+- Endpoint login biometrik dibatasi 5 percobaan per menit per alamat IP.
+- Login otomatis berkala dimatikan agar browser tidak mengirim request tanpa batas.
+
+3.4 Validasi input dan kamera
+
+- Request membutuhkan minimal 5 dan maksimal 20 frame.
+- Format yang diterima hanya JPG, JPEG, PNG, dan WEBP.
+- Setiap gambar dibatasi maksimal 5 MB di Laravel dan FastAPI.
+- FastAPI memvalidasi isi gambar dengan OpenCV, bukan hanya mempercayai MIME type.
+- Sistem menolak jika tidak ada wajah, ada lebih dari satu wajah, atau wajah terlalu kecil.
+- Liveness memperbolehkan satu kedipan normal, bukan banyak kedipan.
+- Threshold recognition dapat diatur melalui environment variable.
+
+3.5 Perlindungan antispoofing dasar
+
+- Sistem tidak hanya mencocokkan satu foto, tetapi memeriksa perubahan kondisi mata
+  pada beberapa frame.
+- Pemeriksaan dilakukan secara berurutan dari mata terbuka, tertutup, lalu terbuka.
+- Ini memberikan perlindungan dasar terhadap foto diam, tetapi belum cukup untuk
+  menahan video replay yang berisi kedipan.
+
+
+4. TOOLS DAN TEKNOLOGI YANG DIGUNAKAN
+
+Backend utama:
+- Laravel Framework v12.69.3
+- PHP 8.5.10 pada environment pengembangan
+- Composer
+- Blade Template Engine
+- Laravel Session, Validation, Encryption, HTTP Client, dan Rate Limiting
+
+Computer vision service:
+- Python 3.14.7 pada virtualenv saat ini
+- FastAPI 0.135.0
+- Uvicorn 0.54.0
+- face-recognition 1.3.0
+- dlib sebagai engine dasar face-recognition
+- OpenCV headless 4.14.0.94
+- NumPy 2.5.3
+- Pydantic 2.x
+- python-multipart untuk multipart upload
+
+Frontend:
+- HTML dan Blade
+- CSS custom untuk layout, scanner, tracker, dan status warna
+- JavaScript Camera API melalui navigator.mediaDevices.getUserMedia
+- MediaPipe Tasks Vision 1.1.0 untuk deteksi posisi wajah di browser
+- Vite 7.3.7 untuk build asset frontend
+- npm untuk manajemen dependency frontend
+
+Database dan service pendukung:
+- MySQL atau MariaDB
+- PHPUnit melalui Laravel Artisan Test
+- Browser yang mendukung kamera dan halaman localhost/HTTPS
+
+
+
+
+5. KETERBATASAN SISTEM
+
+- Liveness hanya menggunakan kedipan dan belum menggunakan depth, infrared, atau
+  anti-spoofing neural network khusus.
+- Video replay yang menampilkan kedipan masih berpotensi lolos.
+- Nilai threshold 0.60 masih merupakan nilai awal eksperimen, bukan hasil kalibrasi
+  statistik dari dataset besar.
+- Pencarian recognition masih membandingkan kandidat satu per satu sehingga kurang
+  efisien jika jumlah user sangat banyak.
+- Token default local-face-api-token-change-me tidak boleh digunakan di production.
+- Komunikasi saat ini menggunakan HTTP lokal. Production harus menggunakan HTTPS dan
+  membatasi akses FastAPI hanya dari Laravel.
+- Tracker MediaPipe memuat WASM dan model dari CDN ketika halaman kamera dibuka, sehingga
+  membutuhkan koneksi internet jika asset belum dibuat offline.
+- Environment saat ini memakai Python 3.14 walaupun nama virtualenv adalah .venv311.
+  Python 3.11 tetap lebih direkomendasikan untuk kompatibilitas dlib.
+- Test otomatis masih minimal dan belum mencakup seluruh alur biometrik.
+
+
+
+6. KESIMPULAN AKHIR
+
+Biometric Shield telah menerapkan beberapa lapisan keamanan penting: autentikasi
+Laravel, hashing password, enkripsi embedding, API key antar-service, validasi upload,
+rate limiting, CSRF, regenerasi session, pemeriksaan satu wajah, dan liveness berbasis
+kedipan.
+
+Kombinasi tersebut membuat sistem lebih aman untuk prototype dan eksperimen lokal
+dibandingkan sistem yang hanya mencocokkan foto. Namun, keamanan biometrik tidak cukup
+ditentukan oleh face recognition saja. Untuk penggunaan nyata, sistem masih memerlukan
+anti-spoofing yang lebih kuat, HTTPS, secret management, pengujian yang lebih luas, dan
+monitoring keamanan.

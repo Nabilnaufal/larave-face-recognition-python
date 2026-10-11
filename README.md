@@ -114,19 +114,34 @@ Buka terminal kedua untuk Face API:
 
 ```bash
 cd face-recognition-api
-python3.11 -m venv .venv
-source .venv/bin/activate
+python3.11 -m venv .venv311
+source .venv311/bin/activate
 python -m pip install -r requirements.txt
 cp .env.example .env
 python -m uvicorn main:app --reload --port 8001
 ```
 
+Setelah Face API pernah di-install, pada run berikutnya **tidak perlu** menjalankan
+`pip install` lagi. Cukup:
+
+```bash
+cd face-recognition-api
+source .venv311/bin/activate
+python -m uvicorn main:app --reload --port 8001
+```
+
+Untuk Fish shell, gunakan `source .venv311/bin/activate.fish`. Jika virtualenv yang
+dipakai bernama `.venv`, sesuaikan kedua command tersebut dengan `.venv`.
+
+Ulangi `python -m pip install -r requirements.txt` hanya setelah `requirements.txt`
+berubah atau ketika dependency memang belum terpasang.
+
 Jika menggunakan Fish shell:
 
 ```fish
 cd face-recognition-api
-python3.11 -m venv .venv
-source .venv/bin/activate.fish
+python3.11 -m venv .venv311
+source .venv311/bin/activate.fish
 python -m pip install -r requirements.txt
 python -m uvicorn main:app --reload --port 8001
 ```
@@ -212,7 +227,19 @@ Kemudian buka `http://127.0.0.1:8000` di browser. Kamera membutuhkan localhost a
 
 Embedding disimpan sebagai JSON terenkripsi menggunakan `Crypt::encryptString` dan tidak dikirim ke browser. FastAPI dilindungi `X-Face-API-Key`, frame tidak ditulis ke disk, dan pesan error internal tidak ditampilkan sebagai stack trace.
 
-Liveness yang digunakan adalah anti-spoofing dasar berbasis kedipan, bukan verifikasi kedalaman 3D. Video replay yang berisi kedipan masih mungkin lolos. Untuk produksi gunakan depth/IR camera atau model face anti-spoofing khusus, HTTPS, token rahasia yang kuat, dan batasi akses FastAPI ke Laravel saja.
+Endpoint login biometrik dibatasi maksimal 5 percobaan per menit per alamat IP. Login
+otomatis berkala dimatikan agar kamera tidak mengirim request tanpa batas.
+
+Liveness yang digunakan adalah anti-spoofing dasar berbasis satu kedipan. Browser mengambil
+maksimal 20 frame dengan interval pendek dan service berhenti mengevaluasi ketika pola
+mata terbuka → tertutup → terbuka ditemukan. Ini bukan verifikasi kedalaman 3D; video
+replay yang berisi kedipan masih mungkin lolos. Untuk produksi gunakan depth/IR camera
+atau model face anti-spoofing khusus, HTTPS, token rahasia yang kuat, dan batasi akses
+FastAPI ke Laravel saja.
+
+Preview kamera memiliki kotak tracker biru yang mengikuti wajah menggunakan MediaPipe
+Face Detector. Model tracker dimuat saat halaman kamera dibuka; koneksi internet perlu
+tersedia saat pertama kali membuka halaman tersebut.
 
 ## Pengujian laporan
 
@@ -222,7 +249,7 @@ Gunakan `/biometric-test` untuk minimal menguji:
 - Pencahayaan: terang, normal, redup, sangat redup
 - Kemiripan: user terdaftar, orang lain, dan wajah relatif mirip
 
-Catat similarity, recognition result, response time, kondisi, timestamp, dan error aktual. FAR/FRR harus dihitung dari hasil eksperimen nyata, bukan data contoh.
+Catat similarity, recognition result, response time, kondisi, timestamp, dan error aktual.
 
 ## Troubleshooting
 
@@ -231,7 +258,7 @@ Catat similarity, recognition result, response time, kondisi, timestamp, dan err
 Virtualenv belum aktif. Gunakan `python -m pip` setelah aktivasi:
 
 ```bash
-source face-recognition-api/.venv/bin/activate
+source face-recognition-api/.venv311/bin/activate
 python -m pip install -r face-recognition-api/requirements.txt
 ```
 

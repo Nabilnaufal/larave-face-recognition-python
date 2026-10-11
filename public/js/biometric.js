@@ -1,5 +1,50 @@
+import {
+    FaceDetector as MediaPipeFaceDetector,
+    FilesetResolver,
+} from '@mediapipe/tasks-vision';
+
+const MEDIAPIPE_WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.1.0/wasm';
+const MEDIAPIPE_MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
+let mediaPipeDetectorPromise;
+
+function getMediaPipeDetector() {
+    if (!mediaPipeDetectorPromise) {
+        mediaPipeDetectorPromise = FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_URL)
+            .then(async vision => {
+                const options = {
+                    baseOptions: {
+                        modelAssetPath: MEDIAPIPE_MODEL_URL,
+                        delegate: 'GPU',
+                    },
+                    runningMode: 'VIDEO',
+                    minDetectionConfidence: 0.55,
+                };
+
+                try {
+                    return await MediaPipeFaceDetector.createFromOptions(vision, options);
+                } catch {
+                    return MediaPipeFaceDetector.createFromOptions(vision, {
+                        ...options,
+                        baseOptions: {
+                            ...options.baseOptions,
+                            delegate: 'CPU',
+                        },
+                    });
+                }
+            })
+            .catch(error => {
+                mediaPipeDetectorPromise = null;
+                throw error;
+            });
+    }
+
+    return mediaPipeDetectorPromise;
+}
+
 (() => {
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+    const LIVENESS_FRAME_COUNT = 20;
+    const LIVENESS_FRAME_INTERVAL = 80;
     const scanners = new Map();
 
     class Scanner {
@@ -10,6 +55,11 @@
             this.status = root.parentElement.querySelector('[data-status]');
             this.meter = root.parentElement.querySelector('[data-meter]');
             this.stream = null;
+            this.nativeFaceDetector = typeof window.FaceDetector === 'function'
+                ? new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 })
+                : null;
+            this.faceDetector = null;
+            this.trackingTimer = null;
         }
 
         async start() {
@@ -29,12 +79,74 @@
             this.video.srcObject = this.stream;
             await this.video.play();
             this.video.classList.add('ready');
+            this.startFaceTracking();
             this.setStatus('Kamera aktif. Posisikan wajah di dalam frame.');
         }
 
         stop() {
             this.stream?.getTracks().forEach(track => track.stop());
             this.stream = null;
+            if (this.trackingTimer) {
+                clearTimeout(this.trackingTimer);
+                this.trackingTimer = null;
+            }
+        }
+
+        async startFaceTracking() {
+            this.root.classList.add('is-searching');
+
+            try {
+                this.faceDetector = await getMediaPipeDetector();
+            } catch {
+                this.faceDetector = this.nativeFaceDetector;
+            }
+
+            if (!this.faceDetector || !this.stream) {
+                return;
+            }
+
+            const track = async () => {
+                if (!this.stream || this.video.readyState < 2) {
+                    return;
+                }
+
+                try {
+                    const result = this.faceDetector instanceof MediaPipeFaceDetector
+                        ? this.faceDetector.detectForVideo(this.video, performance.now())
+                        : { detections: await this.faceDetector.detect(this.video) };
+                    const face = result.detections?.[0];
+
+                    if (face?.boundingBox) {
+                        const box = face.boundingBox;
+                        const videoWidth = this.video.videoWidth || 640;
+                        const videoHeight = this.video.videoHeight || 480;
+                        const originX = box.originX ?? box.x;
+                        const originY = box.originY ?? box.y;
+                        const centerX = 100 - ((originX + box.width / 2) / videoWidth * 100);
+                        const centerY = (originY + box.height / 2) / videoHeight * 100;
+
+                        this.root.style.setProperty('--face-x', `${centerX}%`);
+                        this.root.style.setProperty('--face-y', `${centerY}%`);
+                        const faceSize = Math.max(
+                            box.width / videoWidth * 100,
+                            box.height / videoHeight * 100,
+                        );
+                        this.root.style.setProperty('--face-size', `${faceSize}%`);
+                        this.root.classList.add('is-tracking');
+                        this.root.classList.remove('is-searching');
+                    } else {
+                        this.root.classList.add('is-searching');
+                        this.root.classList.remove('is-tracking');
+                    }
+                } catch {
+                    this.root.classList.add('is-searching');
+                    this.root.classList.remove('is-tracking');
+                }
+
+                this.trackingTimer = setTimeout(track, 80);
+            };
+
+            track();
         }
 
         setStatus(message, progress = null, state = '') {
@@ -74,10 +186,10 @@
             context.drawImage(this.video, 0, 0, this.canvas.width, this.canvas.height);
             context.restore();
 
-            return new Promise(resolve => this.canvas.toBlob(resolve, 'image/jpeg', 0.86));
+            return new Promise(resolve => this.canvas.toBlob(resolve, 'image/jpeg', 0.78));
         }
 
-        async captureSequence(count = 8, interval = 220) {
+        async captureSequence(count = LIVENESS_FRAME_COUNT, interval = LIVENESS_FRAME_INTERVAL) {
             const frames = [];
 
             for (let index = 0; index < count; index += 1) {

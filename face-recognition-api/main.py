@@ -15,6 +15,7 @@ except ImportError:  # pragma: no cover - reported as a useful API error at runt
 API_TOKEN = os.getenv("FACE_API_TOKEN", "local-face-api-token-change-me")
 DEFAULT_THRESHOLD = float(os.getenv("FACE_RECOGNITION_THRESHOLD", "0.60"))
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_LIVENESS_FRAMES = 20
 
 app = FastAPI(title="Biometric Shield Face API", version="1.0.0")
 
@@ -72,9 +73,22 @@ def detect_liveness(rgb_images: list[np.ndarray]) -> dict[str, Any]:
     """Require an open -> closed -> open eye transition across camera frames."""
     if len(rgb_images) < 5:
         raise HTTPException(status_code=422, detail="Liveness membutuhkan beberapa frame kamera.")
+    if len(rgb_images) > MAX_LIVENESS_FRAMES:
+        raise HTTPException(status_code=422, detail="Jumlah frame liveness terlalu banyak.")
 
     ears: list[float] = []
-    for image in rgb_images:
+    open_window = max(1, len(rgb_images) // 3)
+    opened_before = False
+    closed_at: int | None = None
+
+    for index, image in enumerate(rgb_images):
+        # Liveness hanya membutuhkan landmark mata. Memperkecil frame mengurangi
+        # biaya HOG/landmark tanpa mengubah embedding frame terakhir.
+        height, width = image.shape[:2]
+        scale = min(1.0, 480 / max(height, width))
+        if scale < 1.0:
+            image = cv2.resize(image, (int(width * scale), int(height * scale)), interpolation=cv2.INTER_AREA)
+
         locations = face_recognition.face_locations(image, model="hog")
         if len(locations) != 1:
             raise HTTPException(status_code=422, detail="Pastikan satu wajah terlihat selama liveness scan.")
@@ -85,15 +99,26 @@ def detect_liveness(rgb_images: list[np.ndarray]) -> dict[str, Any]:
         current = landmarks[0]
         left_ear = eye_aspect_ratio(current["left_eye"])
         right_ear = eye_aspect_ratio(current["right_eye"])
-        ears.append((left_ear + right_ear) / 2.0)
+        ear = (left_ear + right_ear) / 2.0
+        ears.append(ear)
+
+        # Stop evaluating as soon as the requested single blink is complete.
+        if index < open_window and ear >= 0.24:
+            opened_before = True
+        elif opened_before and closed_at is None and ear < 0.21:
+            closed_at = index
+        elif closed_at is not None and ear >= 0.24:
+            return {
+                "success": True,
+                "liveness": True,
+                "blink_detected": True,
+                "frames": index + 1,
+                "message": "Liveness verified",
+            }
 
     # dlib landmark EAR is normally around 0.25-0.35 when open and drops below
     # this value during a blink. The values are intentionally configurable.
-    closed_threshold = 0.21
-    open_threshold = 0.24
-    opened_before = any(ear >= open_threshold for ear in ears[: max(1, len(ears) // 3)])
-    closed_at = next((index for index, ear in enumerate(ears) if opened_before and ear < closed_threshold), None)
-    opened_after = closed_at is not None and any(ear >= open_threshold for ear in ears[closed_at + 1 :])
+    opened_after = closed_at is not None and any(ear >= 0.24 for ear in ears[closed_at + 1 :])
     liveness = bool(opened_before and closed_at is not None and opened_after)
 
     return {
@@ -128,6 +153,8 @@ async def liveness_check(
 ) -> dict[str, Any]:
     if face_recognition is None:
         raise HTTPException(status_code=503, detail="Face engine belum terpasang. Jalankan pip install -r requirements.txt.")
+    if not 5 <= len(images) <= MAX_LIVENESS_FRAMES:
+        raise HTTPException(status_code=422, detail="Liveness membutuhkan 5 sampai 20 frame kamera.")
     rgb_images = [await read_image(image) for image in images]
     return detect_liveness(rgb_images)
 

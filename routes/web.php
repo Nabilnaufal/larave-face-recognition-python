@@ -12,7 +12,9 @@ Route::get('/', function () {
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login/biometric', [AuthController::class, 'biometricLogin'])->name('login.biometric');
+    Route::post('/login/biometric', [AuthController::class, 'biometricLogin'])
+        ->middleware('throttle:5,1')
+        ->name('login.biometric');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.store');
 });
