@@ -13,7 +13,7 @@ class FaceRecognitionService
     {
         $liveness = $this->checkLiveness($images);
         if (! ($liveness['liveness'] ?? false)) {
-            throw new RuntimeException($liveness['message'] ?? 'Kedipan mata tidak terdeteksi. Silakan coba lagi.');
+            throw new RuntimeException($liveness['message'] ?? 'Mulut terbuka tidak terdeteksi. Silakan coba lagi.');
         }
 
         return array_merge($liveness, $this->postImage('/face/register', $images[array_key_last($images)], []));

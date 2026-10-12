@@ -48,7 +48,7 @@
                     </div>
                     <span class="badge blue">1 frame</span>
                 </div>
-                <x-face-scanner id="register" compact status="Tekan tombol pendaftaran, lalu kedipkan mata sekali saat scan." />
+                <x-face-scanner id="register" compact status="Tekan tombol pendaftaran, lalu buka mulut sekali saat scan." />
                 <ul class="check-list">
                     <li>Hadap kamera secara langsung</li>
                     <li>Pastikan hanya satu wajah terlihat</li>

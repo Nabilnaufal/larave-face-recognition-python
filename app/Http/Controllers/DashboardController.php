@@ -13,7 +13,7 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'user' => $request->user(),
-            'verifiedTime' => Carbon::parse($verifiedAt)->format('H:i:s'),
+            'verifiedTime' => Carbon::parse($verifiedAt)->format('H:i:s \\W\\I\\B'),
         ]);
     }
 }

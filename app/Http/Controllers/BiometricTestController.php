@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreBiometricTestRequest;
 use App\Models\BiometricTest;
+use App\Models\User;
 use App\Services\FaceEmbeddingService;
 use App\Services\FaceRecognitionService;
 use Carbon\Carbon;
@@ -38,7 +39,7 @@ class BiometricTestController extends Controller
 
             foreach ($tests as $test) {
                 fputcsv($handle, [
-                    $test->created_at?->toIso8601String(),
+                    $test->created_at?->setTimezone(config('app.timezone'))->toIso8601String(),
                     $test->test_type,
                     $test->condition,
                     $test->recognized ? 'PASS' : 'FAIL',
@@ -75,16 +76,22 @@ class BiometricTestController extends Controller
         $result = [];
 
         try {
-            $embedding = $embeddingService->read($user);
+            $candidates = $embeddingService->candidates();
+            $hasOwnEmbedding = collect($candidates)->contains(fn (array $candidate): bool => (int) $candidate['user_id'] === (int) $user->id);
+
+            if (! $hasOwnEmbedding) {
+                throw new RuntimeException('Embedding wajah akun Anda tidak dapat dibaca.');
+            }
+
             $liveness = $faceService->checkLiveness($request->file('images'));
             if (! ($liveness['liveness'] ?? false)) {
-                $message = $liveness['message'] ?? 'Kedipan mata tidak terdeteksi.';
+                $message = $liveness['message'] ?? 'Mulut terbuka tidak terdeteksi.';
                 self::recordFailure($user->id, $validated, $message, $startedAt);
 
                 return response()->json(['message' => $message], 422);
             }
             $images = $request->file('images');
-            $result = $faceService->recognize($images[array_key_last($images)], [['user_id' => $user->id, 'embedding' => $embedding]]);
+            $result = $faceService->recognize($images[array_key_last($images)], $candidates);
         } catch (RuntimeException $exception) {
             self::recordFailure($user->id, $validated, $exception->getMessage(), $startedAt);
 
@@ -95,17 +102,34 @@ class BiometricTestController extends Controller
             return response()->json(['message' => 'Embedding pengguna tidak dapat dibaca.'], 422);
         }
 
+        $matchedUserId = $result['matched_user_id'] ?? $result['user_id'] ?? null;
+        $matchedUser = $matchedUserId !== null
+            ? User::find($matchedUserId)
+            : null;
+        $isOwnFace = (bool) ($result['recognized'] ?? false)
+            && (int) ($result['user_id'] ?? 0) === (int) $user->id;
+        $message = $result['message'] ?? ($isOwnFace ? 'Wajah akun terverifikasi.' : 'Wajah tidak cukup mirip dengan akun Anda.');
+
+        if (($result['recognized'] ?? false) && $matchedUser) {
+            $message = (int) $matchedUser->id === (int) $user->id
+                ? "Wajah terverifikasi sebagai akun {$matchedUser->name}."
+                : "Wajah terdeteksi sebagai akun {$matchedUser->name}, bukan akun Anda.";
+        }
+
         $test = self::recordTest($user->id, $validated, [
-            'recognized' => (bool) ($result['recognized'] ?? false),
+            'recognized' => $isOwnFace,
             'similarity' => $result['similarity'] ?? null,
-            'message' => $result['message'] ?? null,
+            'message' => $message,
         ], $startedAt);
         $recognized = $test->recognized;
 
         return response()->json([
-            'message' => $result['message'] ?? ($recognized ? 'PASS' : 'FAIL'),
+            'message' => $message,
             'recognized' => $recognized,
             'similarity' => $result['similarity'] ?? null,
+            'distance' => $result['distance'] ?? null,
+            'matched_user_name' => $matchedUser && ($result['recognized'] ?? false) ? $matchedUser->name : null,
+            'matched_user_id' => $matchedUser?->id,
             'threshold' => Config::get('services.face_api.threshold'),
             'response_time_ms' => $test->response_time_ms,
         ]);

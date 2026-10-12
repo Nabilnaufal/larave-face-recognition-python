@@ -26,7 +26,7 @@
             <tbody>
                 @forelse ($tests as $test)
                     <tr>
-                        <td>{{ $test->created_at->format('d/m H:i') }}</td>
+                        <td>{{ $test->created_at->format('d/m/Y H:i \\W\\I\\B') }}</td>
                         <td>{{ ucfirst($test->test_type) }}</td>
                         <td>{{ $test->condition }}</td>
                         <td>{{ $test->similarity !== null ? number_format($test->similarity, 3) : '—' }}</td>

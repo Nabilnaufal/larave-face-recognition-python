@@ -154,10 +154,10 @@ Response yang benar:
 {"status":"ok","face_engine":"face_recognition"}
 ```
 
-`face_recognition` menggunakan embedding 128 dimensi dari dlib. Skor API adalah `1 / (1 + distance)` dan threshold `0.60` hanya nilai awal untuk eksperimen lokal.
+`face_recognition` menggunakan embedding 128 dimensi dari dlib. Skor API adalah `1 / (1 + distance)` dan threshold `0.72` adalah nilai awal yang lebih ketat untuk mengurangi false positive pada eksperimen lokal.
 
-Liveness meminta satu pola mata terbuka → tertutup → terbuka. Browser mengambil maksimal
-20 frame dengan interval pendek agar kedipan normal lebih mudah tertangkap. Frame tidak
+Liveness meminta satu frame ketika mulut terbuka. Browser mengambil maksimal
+20 frame dengan interval pendek agar bukaan mulut normal lebih mudah tertangkap. Frame tidak
 disimpan ke disk; frame terakhir digunakan untuk proses recognition.
 
 ## 6. Windows

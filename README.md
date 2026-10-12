@@ -27,7 +27,7 @@
 </p>
 
 - Laravel menangani akun, session, database, dan UI.
-- FastAPI menangani face detection, face embedding, recognition, dan liveness kedipan.
+- FastAPI menangani face detection, face embedding, recognition, dan liveness buka mulut.
 - Frame kamera dikirim hanya saat scan dan tidak disimpan permanen.
 
 ## Logo & Teknologi
@@ -214,8 +214,8 @@ Kemudian buka `http://127.0.0.1:8000` di browser. Kamera membutuhkan localhost a
 ## Alur penggunaan
 
 1. Buka **Daftar wajah baru**.
-2. Isi nama, email, password, izinkan kamera, lalu kedip sekali saat pendaftaran.
-3. Buka halaman login. Sistem mengambil beberapa frame dan meminta kedipan mata sebelum mencocokkan wajah.
+2. Isi nama, email, password, izinkan kamera, lalu buka mulut sekali saat pendaftaran.
+3. Buka halaman login. Sistem mengambil beberapa frame dan meminta buka mulut sebelum mencocokkan wajah.
 4. Jika cocok, user diarahkan ke dashboard.
 5. Buka **Biometric test** untuk menguji jarak, pencahayaan, dan kemiripan wajah.
 6. Hasil PASS, FAIL, similarity, response time, dan error dicatat di tabel.
@@ -223,17 +223,17 @@ Kemudian buka `http://127.0.0.1:8000` di browser. Kamera membutuhkan localhost a
 
 ## Threshold dan keamanan
 
-`FACE_RECOGNITION_THRESHOLD` default `0.60` dan dapat diubah tanpa menyentuh kode. Skor API menggunakan `1 / (1 + distance)` dari embedding dlib. Threshold harus dikalibrasi dengan data eksperimen aktual dan bukan angka universal.
+`FACE_RECOGNITION_THRESHOLD` default `0.72` dan dapat diubah tanpa menyentuh kode. Skor API menggunakan `1 / (1 + distance)` dari embedding dlib. Nilai `0.72` setara dengan jarak sekitar `0.389`; threshold harus dikalibrasi dengan data eksperimen aktual dan bukan angka universal.
 
 Embedding disimpan sebagai JSON terenkripsi menggunakan `Crypt::encryptString` dan tidak dikirim ke browser. FastAPI dilindungi `X-Face-API-Key`, frame tidak ditulis ke disk, dan pesan error internal tidak ditampilkan sebagai stack trace.
 
 Endpoint login biometrik dibatasi maksimal 5 percobaan per menit per alamat IP. Login
 otomatis berkala dimatikan agar kamera tidak mengirim request tanpa batas.
 
-Liveness yang digunakan adalah anti-spoofing dasar berbasis satu kedipan. Browser mengambil
+Liveness yang digunakan adalah anti-spoofing dasar berbasis satu bukaan mulut. Browser mengambil
 maksimal 20 frame dengan interval pendek dan service berhenti mengevaluasi ketika pola
-mata terbuka → tertutup → terbuka ditemukan. Ini bukan verifikasi kedalaman 3D; video
-replay yang berisi kedipan masih mungkin lolos. Untuk produksi gunakan depth/IR camera
+mulut terbuka ditemukan. Ini bukan verifikasi kedalaman 3D; video
+replay yang berisi bukaan mulut masih mungkin lolos. Untuk produksi gunakan depth/IR camera
 atau model face anti-spoofing khusus, HTTPS, token rahasia yang kuat, dan batasi akses
 FastAPI ke Laravel saja.
 

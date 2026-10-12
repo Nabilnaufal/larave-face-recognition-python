@@ -4,7 +4,7 @@
             <div>
                 <p class="eyebrow">Experiment log · 03</p>
                 <h1>Biometric security test</h1>
-                <p class="muted">Kondisi diisi manual. Hasil recognition dan response time dicatat untuk laporan eksperimen.</p>
+                <p class="muted">Kondisi diisi manual. Hasil recognition, identitas wajah, similarity, dan response time dicatat untuk laporan eksperimen.</p>
             </div>
             <span class="threshold-chip">Threshold {{ number_format($threshold, 2) }}</span>
         </div>
@@ -15,6 +15,7 @@
                     <div>
                         <p class="eyebrow">Live capture</p>
                         <h2>{{ $user->name }}</h2>
+                        <p class="muted">Hanya wajah akun ini yang dapat berstatus PASS.</p>
                     </div>
                     <span class="badge blue">Camera</span>
                 </div>

@@ -287,23 +287,32 @@ function getMediaPipeDetector() {
                 button.disabled = true;
             }
 
-            scanner.setStatus('Kedipkan mata sekali saat scan...', 40, 'scanning');
+            scanner.setStatus('Buka mulut sekali saat scan...', 40, 'scanning');
 
             try {
                 const payload = await submitScan(scanner, form);
                 const similarity = payload.similarity === undefined
                     ? null
                     : Number(payload.similarity).toFixed(3);
+                const isRecognized = Boolean(payload.recognized);
+                const distance = payload.distance === undefined || payload.distance === null
+                    ? null
+                    : Number(payload.distance).toFixed(3);
+                const matchedName = payload.matched_user_name
+                    ? ` Terdeteksi: ${payload.matched_user_name}.`
+                    : '';
 
                 scanner.setStatus(
-                    `${payload.message || 'Berhasil.'}${similarity === null ? '' : ` Similarity: ${similarity}`}`,
+                    `${payload.message || (isRecognized ? 'Berhasil.' : 'Wajah tidak dikenali.')}${similarity === null ? '' : ` Similarity: ${similarity}`}`,
                     100,
-                    'success',
+                    isRecognized ? 'success' : 'error',
                 );
 
                 renderResult(form, {
-                    state: payload.recognized ? 'PASS · Recognized' : 'FAIL · Not recognized',
-                    details: `Similarity ${similarity ?? '—'} · ${payload.response_time_ms || '—'} ms`,
+                    state: isRecognized
+                        ? 'PASS · Recognized'
+                        : (payload.matched_user_name ? 'FAIL · Wajah akun lain' : 'FAIL · Not recognized'),
+                    details: `Similarity ${similarity ?? '—'} · Distance ${distance ?? '—'} · ${payload.response_time_ms || '—'} ms${matchedName}`,
                 });
 
                 if (payload.redirect) {

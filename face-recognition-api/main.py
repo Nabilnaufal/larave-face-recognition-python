@@ -13,9 +13,10 @@ except ImportError:  # pragma: no cover - reported as a useful API error at runt
 
 
 API_TOKEN = os.getenv("FACE_API_TOKEN", "local-face-api-token-change-me")
-DEFAULT_THRESHOLD = float(os.getenv("FACE_RECOGNITION_THRESHOLD", "0.60"))
+DEFAULT_THRESHOLD = float(os.getenv("FACE_RECOGNITION_THRESHOLD", "0.72"))
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 MAX_LIVENESS_FRAMES = 20
+MOUTH_OPEN_THRESHOLD = float(os.getenv("FACE_MOUTH_OPEN_THRESHOLD", "0.18"))
 
 app = FastAPI(title="Biometric Shield Face API", version="1.0.0")
 
@@ -60,29 +61,32 @@ def get_embedding(rgb_image: np.ndarray) -> list[float]:
     return [float(value) for value in encodings[0]]
 
 
-def eye_aspect_ratio(eye: list[tuple[int, int]]) -> float:
-    if len(eye) != 6:
-        return 1.0
-    vertical_a = np.linalg.norm(np.array(eye[1]) - np.array(eye[5]))
-    vertical_b = np.linalg.norm(np.array(eye[2]) - np.array(eye[4]))
-    horizontal = np.linalg.norm(np.array(eye[0]) - np.array(eye[3]))
-    return float((vertical_a + vertical_b) / (2.0 * horizontal)) if horizontal else 1.0
+def mouth_opening_ratio(
+    top_lip: list[tuple[int, int]],
+    bottom_lip: list[tuple[int, int]],
+) -> float:
+    """Return the vertical mouth opening normalized by mouth width."""
+    if len(top_lip) < 7 or len(bottom_lip) < 4:
+        return 0.0
+
+    upper_middle = np.array(top_lip[3])
+    lower_middle = np.array(bottom_lip[3])
+    left_corner = np.array(top_lip[0])
+    right_corner = np.array(top_lip[6])
+    mouth_width = np.linalg.norm(left_corner - right_corner)
+
+    return float(np.linalg.norm(upper_middle - lower_middle) / mouth_width) if mouth_width else 0.0
 
 
 def detect_liveness(rgb_images: list[np.ndarray]) -> dict[str, Any]:
-    """Require an open -> closed -> open eye transition across camera frames."""
+    """Require one frame with the mouth open during the camera sequence."""
     if len(rgb_images) < 5:
         raise HTTPException(status_code=422, detail="Liveness membutuhkan beberapa frame kamera.")
     if len(rgb_images) > MAX_LIVENESS_FRAMES:
         raise HTTPException(status_code=422, detail="Jumlah frame liveness terlalu banyak.")
 
-    ears: list[float] = []
-    open_window = max(1, len(rgb_images) // 3)
-    opened_before = False
-    closed_at: int | None = None
-
     for index, image in enumerate(rgb_images):
-        # Liveness hanya membutuhkan landmark mata. Memperkecil frame mengurangi
+        # Liveness hanya membutuhkan landmark mulut. Memperkecil frame mengurangi
         # biaya HOG/landmark tanpa mengubah embedding frame terakhir.
         height, width = image.shape[:2]
         scale = min(1.0, 480 / max(height, width))
@@ -93,40 +97,28 @@ def detect_liveness(rgb_images: list[np.ndarray]) -> dict[str, Any]:
         if len(locations) != 1:
             raise HTTPException(status_code=422, detail="Pastikan satu wajah terlihat selama liveness scan.")
         landmarks = face_recognition.face_landmarks(image, locations)
-        if not landmarks or any(key not in landmarks[0] for key in ("left_eye", "right_eye")):
-            raise HTTPException(status_code=422, detail="Mata tidak dapat dibaca. Hadap kamera dan gunakan cahaya cukup.")
+        if not landmarks or any(key not in landmarks[0] for key in ("top_lip", "bottom_lip")):
+            raise HTTPException(status_code=422, detail="Mulut tidak dapat dibaca. Hadap kamera dan gunakan cahaya cukup.")
 
         current = landmarks[0]
-        left_ear = eye_aspect_ratio(current["left_eye"])
-        right_ear = eye_aspect_ratio(current["right_eye"])
-        ear = (left_ear + right_ear) / 2.0
-        ears.append(ear)
+        mouth_ratio = mouth_opening_ratio(current["top_lip"], current["bottom_lip"])
 
-        # Stop evaluating as soon as the requested single blink is complete.
-        if index < open_window and ear >= 0.24:
-            opened_before = True
-        elif opened_before and closed_at is None and ear < 0.21:
-            closed_at = index
-        elif closed_at is not None and ear >= 0.24:
+        # One clearly open-mouth frame is enough; closing the mouth is not required.
+        if mouth_ratio >= MOUTH_OPEN_THRESHOLD:
             return {
                 "success": True,
                 "liveness": True,
-                "blink_detected": True,
+                "mouth_detected": True,
                 "frames": index + 1,
                 "message": "Liveness verified",
             }
 
-    # dlib landmark EAR is normally around 0.25-0.35 when open and drops below
-    # this value during a blink. The values are intentionally configurable.
-    opened_after = closed_at is not None and any(ear >= 0.24 for ear in ears[closed_at + 1 :])
-    liveness = bool(opened_before and closed_at is not None and opened_after)
-
     return {
         "success": True,
-        "liveness": liveness,
-        "blink_detected": liveness,
+        "liveness": False,
+        "mouth_detected": False,
         "frames": len(rgb_images),
-        "message": "Liveness verified" if liveness else "Please blink once during the scan",
+        "message": "Please open your mouth once during the scan",
     }
 
 
@@ -176,7 +168,7 @@ async def recognize_face(
         return {"success": True, "recognized": False, "similarity": 0, "message": "Belum ada wajah terdaftar."}
 
     probe = np.array(get_embedding(await read_image(image)), dtype=np.float64)
-    best: tuple[float, int | str | None] = (0.0, None)
+    best: tuple[float, float, int | str | None] = (0.0, float("inf"), None)
     for candidate in candidates:
         try:
             candidate_embedding = np.array(candidate["embedding"], dtype=np.float64)
@@ -185,16 +177,20 @@ async def recognize_face(
             distance = float(np.linalg.norm(probe - candidate_embedding))
             score = similarity_from_distance(distance)
             if score > best[0]:
-                best = (score, candidate.get("user_id"))
+                best = (score, distance, candidate.get("user_id"))
         except (KeyError, TypeError, ValueError):
             continue
 
-    recognized = best[1] is not None and best[0] >= max(0.0, min(1.0, threshold))
+    recognized = best[2] is not None and best[0] >= max(0.0, min(1.0, threshold))
     return {
         "success": True,
         "recognized": recognized,
-        "user_id": best[1] if recognized else None,
+        # Keep the best candidate even below threshold so the application can
+        # explain which registered account was detected during a test.
+        "matched_user_id": best[2],
+        "user_id": best[2] if recognized else None,
         "similarity": best[0],
+        "distance": None if best[2] is None else round(best[1], 5),
         "threshold": threshold,
         "message": "Face recognized" if recognized else "Face not recognized",
     }

@@ -38,7 +38,7 @@ return [
     'face_api' => [
         'url' => env('FACE_API_URL', 'http://127.0.0.1:8001'),
         'token' => env('FACE_API_TOKEN', 'local-face-api-token-change-me'),
-        'threshold' => (float) env('FACE_RECOGNITION_THRESHOLD', 0.60),
+        'threshold' => (float) env('FACE_RECOGNITION_THRESHOLD', 0.72),
         'timeout' => (int) env('FACE_API_TIMEOUT', 15),
     ],
 

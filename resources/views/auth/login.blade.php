@@ -1,7 +1,7 @@
 <x-layouts.app title="Biometric Login">
     <section class="auth-grid">
         <div class="intro-panel">
-            <p class="eyebrow">Computer Security Lab · 01</p>
+            <p class="eyebrow">Keamanan Komputer · 01</p>
             <h1>Kenali pengguna.<br><span>Jaga akses.</span></h1>
             <p class="muted intro-copy">Autentikasi lokal menggunakan face recognition. Kamera hanya dikirim saat proses scan dan tidak disimpan sebagai video.</p>
             <div class="feature-list">
@@ -25,10 +25,10 @@
                 data-scanner-id="login"
             >
                 @csrf
-                <button class="primary-button full" type="submit" data-submit>Scan wajah + liveness</button>
+                <button class="primary-button full" type="submit" data-submit>Login</button>
             </form>
             <p class="switch-text">Belum punya akun? <a href="{{ route('register') }}">Daftar wajah baru</a></p>
-            <p class="privacy-note">🔒 Embedding tidak ditampilkan di browser.</p>
+            <p class="privacy-note">Embedding tidak ditampilkan di browser.</p>
         </div>
     </section>
 </x-layouts.app>

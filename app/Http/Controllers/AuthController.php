@@ -33,12 +33,7 @@ class AuthController extends Controller
         FaceEmbeddingService $embeddingService,
     ): JsonResponse|RedirectResponse {
         $validated = $request->validated();
-
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-        ]);
+        $user = null;
 
         try {
             $result = $faceService->register($request->file('images'));
@@ -47,9 +42,33 @@ class AuthController extends Controller
                 throw new RuntimeException($result['message'] ?? 'Wajah tidak dapat didaftarkan.');
             }
 
+            $duplicate = $embeddingService->closest(
+                $result['embedding'],
+                null,
+            );
+
+            if ($duplicate !== null && $duplicate['similarity'] >= config('services.face_api.threshold')) {
+                throw ValidationException::withMessages([
+                    'image' => sprintf(
+                        'Wajah ini sudah terdaftar pada akun lain (similarity %.3f). Gunakan wajah yang berbeda.',
+                        $duplicate['similarity'],
+                    ),
+                ]);
+            }
+
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => $validated['password'],
+            ]);
             $embeddingService->save($user, $result['embedding']);
         } catch (\Throwable $exception) {
-            $user->delete();
+            $user?->delete();
+
+            if ($exception instanceof ValidationException) {
+                throw $exception;
+            }
+
             throw ValidationException::withMessages(['image' => $exception->getMessage()]);
         }
 
@@ -82,7 +101,7 @@ class AuthController extends Controller
 
             if (! ($liveness['liveness'] ?? false)) {
                 return response()->json([
-                    'message' => $liveness['message'] ?? 'Kedipan mata tidak terdeteksi. Silakan coba lagi.',
+                    'message' => $liveness['message'] ?? 'Mulut terbuka tidak terdeteksi. Silakan coba lagi.',
                 ], 422);
             }
 
@@ -109,6 +128,7 @@ class AuthController extends Controller
                     'message' => 'Face Recognition berhasil. Identitas terverifikasi.',
                     'redirect' => route('dashboard'),
                     'similarity' => $result['similarity'] ?? null,
+                    'distance' => $result['distance'] ?? null,
                 ]);
             }
 
@@ -118,6 +138,7 @@ class AuthController extends Controller
         return response()->json([
             'message' => $result['message'] ?? 'Wajah tidak dikenali. Silakan coba lagi.',
             'similarity' => $result['similarity'] ?? null,
+            'distance' => $result['distance'] ?? null,
         ], 422);
     }
 
