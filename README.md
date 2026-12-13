@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  Sistem autentikasi biometrik lokal dengan kamera, Laravel, FastAPI, dan face embedding terenkripsi.
+  A local biometric authentication system built with a camera, Laravel, FastAPI, and encrypted face embeddings.
 </p>
 
 <p align="center">
@@ -23,58 +23,58 @@
 </p>
 
 <p align="center">
-  Project tugas Keamanan Komputer · Local biometric authentication lab
+  Computer Security course project · Local biometric authentication lab
 </p>
 
-- Laravel menangani akun, session, database, dan UI.
-- FastAPI menangani face detection, face embedding, recognition, dan liveness buka mulut.
-- Frame kamera dikirim hanya saat scan dan tidak disimpan permanen.
+- Laravel handles accounts, sessions, the database, and the UI.
+- FastAPI handles face detection, face embedding, recognition, and open-mouth liveness.
+- Camera frames are sent only during a scan and are never stored permanently.
 
-## Logo & Teknologi
+## Logo & Tech Stack
 
-| Teknologi | Peran | Link |
+| Technology | Role | Link |
 | --- | --- | --- |
-| Laravel 12 | Backend utama, routing, session, authentication, dan UI Blade | [laravel.com](https://laravel.com/) |
-| PHP 8.3+ | Runtime aplikasi Laravel | [php.net](https://www.php.net/) |
-| FastAPI | Service Computer Vision terpisah | [fastapi.tiangolo.com](https://fastapi.tiangolo.com/) |
-| Python 3.11 | Runtime Face Recognition API | [python.org](https://www.python.org/) |
-| face-recognition / dlib | Face detection, face landmark, dan embedding | [face_recognition](https://github.com/ageitgey/face_recognition) |
-| OpenCV | Decode dan validasi frame gambar | [opencv.org](https://opencv.org/) |
-| MySQL / MariaDB | Penyimpanan akun dan log eksperimen | [mysql.com](https://www.mysql.com/) |
-| JavaScript Camera API | Preview kamera dan pengambilan frame bertahap | [MDN getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) |
+| Laravel 12 | Main backend, routing, sessions, authentication, and Blade UI | [laravel.com](https://laravel.com/) |
+| PHP 8.3+ | Runtime for the Laravel application | [php.net](https://www.php.net/) |
+| FastAPI | Separate Computer Vision service | [fastapi.tiangolo.com](https://fastapi.tiangolo.com/) |
+| Python 3.11 | Runtime for the Face Recognition API | [python.org](https://www.python.org/) |
+| face-recognition / dlib | Face detection, face landmarks, and embeddings | [face_recognition](https://github.com/ageitgey/face_recognition) |
+| OpenCV | Decoding and validating image frames | [opencv.org](https://opencv.org/) |
+| MySQL / MariaDB | Storage for accounts and experiment logs | [mysql.com](https://www.mysql.com/) |
+| JavaScript Camera API | Camera preview and incremental frame capture | [MDN getUserMedia](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia) |
 
-## Struktur kode
+## Code structure
 
-Pemisahan kode utama dibuat seperti berikut agar perubahan backend dan tampilan tidak saling bercampur:
+The main code is split up as follows so that backend and presentation changes don't get mixed together:
 
 ```text
 app/
-├── Http/Controllers/     alur request, response, session, dan redirect
-├── Http/Requests/        validasi input form dan frame kamera
-├── Models/               representasi tabel database
-└── Services/             komunikasi Face API dan enkripsi embedding
+├── Http/Controllers/     request, response, session, and redirect flow
+├── Http/Requests/        form input and camera frame validation
+├── Models/               database table representations
+└── Services/             Face API communication and embedding encryption
 
-resources/views/          struktur halaman dan komponen Blade
-public/css/               style dasar, komponen, halaman, dan responsive
-public/js/                logic kamera, capture frame, dan submit form
-routes/web.php            daftar URL dan middleware
+resources/views/          page structure and Blade components
+public/css/               base styles, components, pages, and responsive rules
+public/js/                camera logic, frame capture, and form submission
+routes/web.php            list of URLs and middleware
 ```
 
-Controller tidak lagi menyimpan markup HTML atau aturan CSS. Blade hanya menyusun tampilan menggunakan data dari controller, sedangkan validasi form berada di `app/Http/Requests` dan proses face embedding berada di service.
+Controllers no longer hold HTML markup or CSS rules. Blade only composes the view from data provided by the controller, while form validation lives in `app/Http/Requests` and the face embedding process lives in a service.
 
-## Prasyarat
+## Prerequisites
 
-- PHP 8.3+ dan Composer
-- Python 3.11 direkomendasikan karena `face-recognition` menggunakan dlib
-- MySQL atau MariaDB untuk database aplikasi
-- Browser dengan akses kamera
-- Git diperlukan jika package Python perlu diambil dari repository
+- PHP 8.3+ and Composer
+- Python 3.11 is recommended because `face-recognition` uses dlib
+- MySQL or MariaDB for the application database
+- A browser with camera access
+- Git is required if Python packages need to be pulled from a repository
 
-Python 3.14 mungkin dapat memasang sebagian dependency, tetapi dlib/face-recognition lebih aman dijalankan dengan Python 3.11.
+Python 3.14 may be able to install some dependencies, but dlib/face-recognition is safer to run with Python 3.11.
 
-## Konfigurasi `.env` Laravel
+## Laravel `.env` configuration
 
-Salin `.env.example` menjadi `.env`, lalu sesuaikan database dan URL service:
+Copy `.env.example` to `.env`, then adjust the database and service URLs:
 
 ```env
 APP_URL=http://127.0.0.1:8000
@@ -83,7 +83,7 @@ FACE_API_TOKEN=local-face-api-token-change-me
 FACE_RECOGNITION_THRESHOLD=0.60
 ```
 
-Untuk MySQL:
+For MySQL:
 
 ```env
 DB_CONNECTION=mysql
@@ -94,11 +94,11 @@ DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-Buat database `face_recognition` terlebih dahulu melalui MySQL/MariaDB atau phpMyAdmin.
+Create the `face_recognition` database first through MySQL/MariaDB or phpMyAdmin.
 
 ## Linux — Bash/Zsh
 
-Buka terminal pertama dari root project:
+Open a first terminal from the project root:
 
 ```bash
 sudo systemctl start mysql
@@ -110,7 +110,7 @@ php artisan migrate
 php artisan serve --port 8000
 ```
 
-Buka terminal kedua untuk Face API:
+Open a second terminal for the Face API:
 
 ```bash
 cd face-recognition-api
@@ -121,8 +121,8 @@ cp .env.example .env
 python -m uvicorn main:app --reload --port 8001
 ```
 
-Setelah Face API pernah di-install, pada run berikutnya **tidak perlu** menjalankan
-`pip install` lagi. Cukup:
+Once the Face API has been installed, you **don't need** to run
+`pip install` again on subsequent runs. Just run:
 
 ```bash
 cd face-recognition-api
@@ -130,13 +130,13 @@ source .venv311/bin/activate
 python -m uvicorn main:app --reload --port 8001
 ```
 
-Untuk Fish shell, gunakan `source .venv311/bin/activate.fish`. Jika virtualenv yang
-dipakai bernama `.venv`, sesuaikan kedua command tersebut dengan `.venv`.
+For the Fish shell, use `source .venv311/bin/activate.fish`. If the virtualenv
+in use is named `.venv`, adjust both commands to `.venv`.
 
-Ulangi `python -m pip install -r requirements.txt` hanya setelah `requirements.txt`
-berubah atau ketika dependency memang belum terpasang.
+Repeat `python -m pip install -r requirements.txt` only after `requirements.txt`
+changes or when the dependencies really aren't installed yet.
 
-Jika menggunakan Fish shell:
+If you're using the Fish shell:
 
 ```fish
 cd face-recognition-api
@@ -146,11 +146,11 @@ python -m pip install -r requirements.txt
 python -m uvicorn main:app --reload --port 8001
 ```
 
-Jika Python 3.11 belum ada, pasang Python 3.11 terlebih dahulu. Jangan menggunakan `pip install` tanpa virtualenv karena distro Linux dengan PEP 668 akan menolaknya.
+If Python 3.11 isn't available, install Python 3.11 first. Don't use `pip install` without a virtualenv, because Linux distros with PEP 668 will reject it.
 
 ## Windows — PowerShell
 
-Buka PowerShell pertama dari root project:
+Open a first PowerShell from the project root:
 
 ```powershell
 Start-Service MySQL80
@@ -162,7 +162,7 @@ php artisan migrate
 php artisan serve --port 8000
 ```
 
-Buka PowerShell kedua untuk Face API:
+Open a second PowerShell for the Face API:
 
 ```powershell
 Set-Location face-recognition-api
@@ -174,7 +174,7 @@ Copy-Item .env.example .env
 python -m uvicorn main:app --reload --port 8001
 ```
 
-Jika memakai Command Prompt (`cmd.exe`), gunakan:
+If you're using Command Prompt (`cmd.exe`), use:
 
 ```bat
 cd face-recognition-api
@@ -185,11 +185,11 @@ copy .env.example .env
 python -m uvicorn main:app --reload --port 8001
 ```
 
-Jika instalasi dlib gagal di Windows, pasang Visual Studio Build Tools dengan workload **Desktop development with C++**, lalu ulangi instalasi di virtualenv.
+If the dlib installation fails on Windows, install Visual Studio Build Tools with the **Desktop development with C++** workload, then repeat the installation inside the virtualenv.
 
-## Verifikasi service
+## Service verification
 
-Pastikan terminal FastAPI tetap berjalan. Dari terminal lain:
+Make sure the FastAPI terminal stays running. From another terminal:
 
 Linux/macOS:
 
@@ -203,84 +203,83 @@ PowerShell:
 Invoke-RestMethod http://127.0.0.1:8001/health
 ```
 
-Hasil yang diharapkan:
+Expected result:
 
 ```json
 {"status":"ok","face_engine":"face_recognition"}
 ```
 
-Kemudian buka `http://127.0.0.1:8000` di browser. Kamera membutuhkan localhost atau HTTPS; jangan membuka aplikasi melalui file HTML langsung.
+Then open `http://127.0.0.1:8000` in your browser. The camera requires localhost or HTTPS; don't open the application through a plain HTML file.
 
-## Alur penggunaan
+## Usage flow
 
-1. Buka **Daftar wajah baru**.
-2. Isi nama, email, password, izinkan kamera, lalu buka mulut sekali saat pendaftaran.
-3. Buka halaman login. Sistem mengambil beberapa frame dan meminta buka mulut sebelum mencocokkan wajah.
-4. Jika cocok, user diarahkan ke dashboard.
-5. Buka **Biometric test** untuk menguji jarak, pencahayaan, dan kemiripan wajah.
-6. Hasil PASS, FAIL, similarity, response time, dan error dicatat di tabel.
-7. Gunakan **Export CSV** untuk mengunduh data eksperimen atau tombol **Hapus** untuk menghapus record tertentu.
+1. Open **Register new face**.
+2. Fill in name, email, and password, allow camera access, then open your mouth once during registration.
+3. Open the login page. The system grabs several frames and asks you to open your mouth before matching the face.
+4. If it matches, the user is redirected to the dashboard.
+5. Open **Biometric test** to test distance, lighting, and face similarity.
+6. PASS, FAIL, similarity, response time, and error results are recorded in the table.
+7. Use **Export CSV** to download the experiment data, or the **Delete** button to remove a specific record.
 
-## Threshold dan keamanan
+## Threshold and security
 
-`FACE_RECOGNITION_THRESHOLD` default `0.72` dan dapat diubah tanpa menyentuh kode. Skor API menggunakan `1 / (1 + distance)` dari embedding dlib. Nilai `0.72` setara dengan jarak sekitar `0.389`; threshold harus dikalibrasi dengan data eksperimen aktual dan bukan angka universal.
+`FACE_RECOGNITION_THRESHOLD` defaults to `0.72` and can be changed without touching the code. The API score uses `1 / (1 + distance)` from the dlib embedding. A value of `0.72` is equivalent to a distance of about `0.389`; the threshold must be calibrated with actual experiment data and is not a universal number.
 
-Embedding disimpan sebagai JSON terenkripsi menggunakan `Crypt::encryptString` dan tidak dikirim ke browser. FastAPI dilindungi `X-Face-API-Key`, frame tidak ditulis ke disk, dan pesan error internal tidak ditampilkan sebagai stack trace.
+Embeddings are stored as encrypted JSON using `Crypt::encryptString` and are never sent to the browser. FastAPI is protected by `X-Face-API-Key`, frames are not written to disk, and internal error messages are not shown as stack traces.
 
-Endpoint login biometrik dibatasi maksimal 5 percobaan per menit per alamat IP. Login
-otomatis berkala dimatikan agar kamera tidak mengirim request tanpa batas.
+The biometric login endpoint is limited to a maximum of 5 attempts per minute per IP address. Periodic
+automatic login is disabled so the camera doesn't send unlimited requests.
 
-Liveness yang digunakan adalah anti-spoofing dasar berbasis satu bukaan mulut. Browser mengambil
-maksimal 20 frame dengan interval pendek dan service berhenti mengevaluasi ketika pola
-mulut terbuka ditemukan. Ini bukan verifikasi kedalaman 3D; video
-replay yang berisi bukaan mulut masih mungkin lolos. Untuk produksi gunakan depth/IR camera
-atau model face anti-spoofing khusus, HTTPS, token rahasia yang kuat, dan batasi akses
-FastAPI ke Laravel saja.
+The liveness check used is basic anti-spoofing based on a single mouth opening. The browser captures
+a maximum of 20 frames at short intervals and the service stops evaluating once an open-mouth
+pattern is found. This is not 3D depth verification; a replay video containing a mouth opening can
+still pass. For production, use a depth/IR camera or a dedicated face anti-spoofing model, HTTPS,
+a strong secret token, and restrict FastAPI access to Laravel only.
 
-Preview kamera memiliki kotak tracker biru yang mengikuti wajah menggunakan MediaPipe
-Face Detector. Model tracker dimuat saat halaman kamera dibuka; koneksi internet perlu
-tersedia saat pertama kali membuka halaman tersebut.
+The camera preview has a blue tracker box that follows the face using MediaPipe
+Face Detector. The tracker model is loaded when the camera page is opened; an internet connection
+needs to be available the first time that page is opened.
 
-## Pengujian laporan
+## Report testing
 
-Gunakan `/biometric-test` untuk minimal menguji:
+Use `/biometric-test` to test at least:
 
-- Jarak: 20 cm, 50 cm, 100 cm, 150 cm
-- Pencahayaan: terang, normal, redup, sangat redup
-- Kemiripan: user terdaftar, orang lain, dan wajah relatif mirip
+- Distance: 20 cm, 50 cm, 100 cm, 150 cm
+- Lighting: bright, normal, dim, very dim
+- Similarity: registered user, another person, and a relatively similar face
 
-Catat similarity, recognition result, response time, kondisi, timestamp, dan error aktual.
+Record the similarity, recognition result, response time, conditions, timestamp, and actual errors.
 
 ## Troubleshooting
 
 ### `externally-managed-environment`
 
-Virtualenv belum aktif. Gunakan `python -m pip` setelah aktivasi:
+The virtualenv isn't active. Use `python -m pip` after activation:
 
 ```bash
 source face-recognition-api/.venv311/bin/activate
 python -m pip install -r face-recognition-api/requirements.txt
 ```
 
-Pada Fish gunakan `activate.fish`; pada Windows PowerShell gunakan `.\.venv\Scripts\Activate.ps1`.
+On Fish use `activate.fish`; on Windows PowerShell use `.\.venv\Scripts\Activate.ps1`.
 
-### `face_recognition_models` atau `pkg_resources` tidak ditemukan
+### `face_recognition_models` or `pkg_resources` not found
 
-Pastikan requirements terbaru terpasang:
+Make sure the latest requirements are installed:
 
 ```bash
 python -m pip install -r requirements.txt
 python -m pip install "setuptools<81"
 ```
 
-### FastAPI tidak tersedia
+### FastAPI not available
 
-Pastikan `python --version` dan `python -m pip --version` menunjuk ke virtualenv yang sama, lalu jalankan ulang instalasi requirements.
+Make sure `python --version` and `python -m pip --version` point to the same virtualenv, then re-run the requirements installation.
 
-### Database tidak bisa tersambung
+### Database can't connect
 
-Pastikan MySQL/MariaDB berjalan, database `face_recognition` sudah dibuat, dan nilai `DB_*` di `.env` benar. Jalankan `php artisan config:clear` setelah mengubah `.env`, lalu ulangi `php artisan migrate`.
+Make sure MySQL/MariaDB is running, the `face_recognition` database has been created, and the `DB_*` values in `.env` are correct. Run `php artisan config:clear` after changing `.env`, then re-run `php artisan migrate`.
 
-### Kamera tidak aktif
+### Camera not active
 
-Izinkan kamera di browser dan akses aplikasi melalui `http://127.0.0.1:8000` atau HTTPS. Pastikan kamera tidak sedang dipakai aplikasi lain.
+Allow the camera in your browser and access the application via `http://127.0.0.1:8000` or HTTPS. Make sure the camera isn't being used by another application.
